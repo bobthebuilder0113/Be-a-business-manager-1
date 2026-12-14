@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Be a Business Manager</title>
+<meta name="claude:search" content="Be a Business Manager is a tycoon game where you build real-world businesses like farms, ranches, iron mines, bolt factories and parks. Produce goods, order supplies with delivery times, and sell on a market where you set the prices. It has an update log and a live activity feed, in the style of idle tycoon and business simulator games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#e9eef4;--card:#fff;--ink:#0f2740;--mut:#5b6b7e;--line:#d3dce6;--pri:#0f2740;--on:#fff;--gold:#f0a500;--up:#14845a;--dn:#c8412f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c1726;--card:#14243a;--ink:#e8eef6;--mut:#8fa3b8;--line:#23364f;--pri:#f0a500;--on:#0c1726;--up:#4fd1a1;--dn:#ff8a78}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1726;--card:#14243a;--ink:#e8eef6;--mut:#8fa3b8;--line:#23364f;--pri:#f0a500;--on:#0c1726;--up:#4fd1a1;--dn:#ff8a78}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px 0}
+main{padding:4px 12px 24px;max-width:640px;margin:auto}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.p,button.on{background:var(--pri);color:var(--on);border-color:var(--pri)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.t{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 0;color:var(--mut);font-weight:600}
+.t.a{color:var(--ink);border-bottom-color:var(--gold)}
+nav{display:flex;margin-top:4px}
+.cash{font-size:30px;font-weight:800;line-height:1.1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.mut{color:var(--mut);font-size:13px}
+.bar{height:6px;background:var(--line);margin-top:8px;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+h3{margin:16px 0 8px;font-size:16px}
+p{margin:0 0 10px}
+ul{margin:6px 0 0;padding-left:18px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+</style>
+</head>
+<body>
+<header>
+<div class="row"><div><div class="mut">Cash</div><div id="cash" class="cash"></div></div><div id="day" class="mut"></div><div><button data-sp="0" aria-label="Pause">⏸</button> <button data-sp="1" aria-label="Normal speed">▶</button> <button data-sp="3" aria-label="Fast">⏩</button></div></div>
+<nav><button class="t" data-tab="biz">Businesses</button><button class="t" data-tab="mk">Market</button><button class="t" data-tab="log">Update log</button></nav>
+</header>
+<main id="main"></main>
+<script>
+const $=(n,d=2)=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}),E=i=>document.getElementById(i);
+const DEL=2,KEY="bbm_save_v1";
+const ITEMS={
+ wheat:{n:"Wheat",e:"🌾",p:10,d:14,raw:1},
+ iron:{n:"Iron ore",e:"🪨",p:25,d:8,raw:1},
+ bread:{n:"Bread",e:"🍞",p:10,d:16},
+ beef:{n:"Beef",e:"🥩",p:45,d:5},
+ bolts:{n:"Bolts",e:"🔩",p:10,d:24},
+ tickets:{n:"Park tickets",e:"🎟️",p:5,d:24}};
+const BIZ={
+ farm:{n:"Farm",e:"🚜",c:500,days:2,in:{},out:{wheat:4}},
+ bakery:{n:"Bakery",e:"🥖",c:800,days:2,in:{wheat:2},out:{bread:6}},
+ ranch:{n:"Ranch",e:"🐄",c:1000,days:3,in:{wheat:3},out:{beef:2}},
+ mine:{n:"Iron mine",e:"⛏️",c:1500,days:3,in:{},out:{iron:3}},
+ bolt:{n:"Bolt factory",e:"🏭",c:2500,days:2,in:{iron:2},out:{bolts:12}},
+ park:{n:"Park",e:"🌳",c:3000,days:1,in:{},out:{tickets:12}}};
+const UPDATES=[{v:"0.1.0",d:"Dec 14, 2026",t:"First test build",c:[
+ "Added 6 businesses: Farm, Bakery, Ranch, Iron mine, Bolt factory and Park",
+ "Added a player-run market: set your own listing prices, auto-sell, or sell everything now",
+ "Added supply orders with a 2-day delivery time",
+ "Market prices drift every day and react to what you sell",
+ "Added autosave, this update log and a live activity feed"]}];
+const fmt=o=>Object.entries(o).map(([k,v])=>v+" "+ITEMS[k].n).join(", ");
+const desc=t=>(fmt(t.in)?"Uses "+fmt(t.in)+". ":"")+"Makes "+fmt(t.out)+" every "+t.days+" day"+(t.days>1?"s":"");
+const mapI=f=>Object.fromEntries(Object.entries(ITEMS).map(([k,i])=>[k,f(i)]));
+const fresh=()=>({v:1,cash:1000,day:1,speed:1,n:0,inv:{},biz:[],orders:[],log:[],prev:{},mk:mapI(i=>i.p),list:mapI(i=>i.p),auto:mapI(()=>true)});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const log=m=>{S.log.unshift("Day "+S.day+": "+m);S.log.length=Math.min(S.log.length,60)};
+let S=load()||fresh(),tab="biz",tm,down=0,dirty=0,rs=0;
+if(!S.log.length)log("Welcome! Build a Farm to get started.");
+
+function tick(){
+ S.day++;
+ S.orders=S.orders.filter(o=>{if(o.due>S.day)return true;S.inv[o.i]=(S.inv[o.i]||0)+o.q;log("📦 Delivered "+o.q+" "+ITEMS[o.i].n);return false});
+ S.biz.forEach(b=>{const t=BIZ[b.t];
+  if(!b.run&&Object.entries(t.in).every(([k,v])=>(S.inv[k]||0)>=v)){for(const k in t.in)S.inv[k]-=t.in[k];b.run=1;b.p=0}
+  if(b.run&&++b.p>=t.days){b.run=0;for(const k in t.out)S.inv[k]=(S.inv[k]||0)+t.out[k];log(t.e+" "+t.n+" #"+b.id+" made "+fmt(t.out))}});
+ for(const k in ITEMS){const I=ITEMS[k],L=S.list[k];let m=S.mk[k];S.prev[k]=m;
+  m+=(I.p-m)*.1+I.p*(Math.random()-.5)*.08;S.mk[k]=m=Math.max(I.p*.5,Math.min(I.p*1.8,m));
+  const keep=S.biz.reduce((a,b)=>a+(BIZ[b.t].in[k]||0),0),q=Math.min((S.inv[k]||0)-keep,Math.floor(I.d*Math.pow(m/L,3)*(.8+Math.random()*.4)));
+  if(S.auto[k]&&q>0){S.inv[k]-=q;S.cash+=q*L;S.mk[k]=m*(1-.0015*q);log("💰 Sold "+q+" "+I.n+" at "+$(L))}}
+}
+
+function vBiz(){
+ let h="<h3>Your businesses ("+S.biz.length+")</h3>";
+ if(!S.biz.length)h+='<div class="card mut">Nothing yet. Build a Farm below: it needs no supplies and makes wheat.</div>';
+ S.biz.forEach(b=>{const t=BIZ[b.t];h+=`<div class="card"><div class="row"><b>${t.e} ${t.n} #${b.id}</b><span class="mut">${b.run?"Working "+b.p+"/"+t.days:"Idle, needs "+fmt(t.in)}</span></div><div class="bar"><i style="width:${b.run?b.p/t.days*100:0}%"></i></div></div>`});
+ h+="<h3>Build a business</h3>";
+ for(const k in BIZ){const t=BIZ[k];h+=`<div class="card row"><div><b>${t.e} ${t.n}</b><div class="mut">${desc(t)}</div></div><button class="p" data-a="build" data-k="${k}" ${S.cash<t.c?"disabled":""}>Build ${$(t.c,0)}</button></div>`}
+ return h}
+
+function vMarket(){
+ let h='<h3>Warehouse and market</h3><p class="mut">You set the listing price. Charge more than the market and fewer customers buy. Selling lowers the market price. Auto-sell never sells stock your businesses need.</p>';
+ for(const k in ITEMS){const I=ITEMS[k],m=S.mk[k],L=S.list[k],st=S.inv[k]||0,os=S.orders.filter(o=>o.i===k),up=m>=(S.prev[k]||m);
+  h+=`<div class="card"><div class="row"><b>${I.e} ${I.n}</b><span>In stock <b>${st}</b>${os.length?` <span class="mut">(+${os.reduce((a,o)=>a+o.q,0)} in ${Math.min(...os.map(o=>o.due))-S.day}d)</span>`:""}</span></div>
+<div class="row mut"><span>Market ${$(m)} <span class="${up?"up":"dn"}">${up?"▲":"▼"}</span></span><span>Demand at your price: about ${Math.floor(I.d*Math.pow(m/L,3))}/day</span></div>
+<div class="row" style="margin-top:8px"><span><button data-a="pr" data-k="${k}" data-d="-1">−</button> <b>${$(L)}</b> <button data-a="pr" data-k="${k}" data-d="1">+</button></span><button class="${S.auto[k]?"on":""}" data-a="auto" data-k="${k}">Auto-sell ${S.auto[k]?"on":"off"}</button></div>
+<div class="row" style="margin-top:8px">${I.raw?`<button data-a="buy" data-k="${k}" ${S.cash<m*11.5?"disabled":""}>Buy 10 for ${$(m*11.5,0)}, ${DEL}-day delivery</button>`:"<span></span>"}<button data-a="dump" data-k="${k}" ${st?"":"disabled"}>Sell all now at 85%</button></div></div>`}
+ return h}
+
+function vLog(){
+ return "<h3>Update log</h3>"+UPDATES.map(u=>`<div class="card"><div class="row"><b>Version ${u.v}</b><span class="mut">${u.d}</span></div><div>${u.t}</div><ul>${u.c.map(x=>"<li>"+x+"</li>").join("")}</ul></div>`).join("")
+ +'<h3>Live activity</h3><div class="card">'+(S.log.map(l=>'<div class="mut">'+l+"</div>").join("")||'<div class="mut">Nothing yet.</div>')+'</div><button data-a="reset">'+(rs?"Tap again to erase your save":"Reset game")+"</button>"}
+
+function draw(){
+ E("cash").textContent=$(S.cash);E("day").textContent="Day "+S.day;
+ document.querySelectorAll("[data-sp]").forEach(b=>b.classList.toggle("on",+b.dataset.sp===S.speed));
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("a",b.dataset.tab===tab));
+ E("main").innerHTML=({biz:vBiz,mk:vMarket,log:vLog})[tab]()}
+const paint=()=>{if(down)dirty=1;else{dirty=0;draw()}};
+function run(){clearInterval(tm);if(S.speed&&!document.hidden)tm=setInterval(()=>{tick();save();paint()},1500/S.speed)}
+
+addEventListener("pointerdown",()=>down=1);
+addEventListener("pointerup",()=>setTimeout(()=>{down=0;if(dirty)draw()},80));
+addEventListener("pointercancel",()=>down=0);
+document.addEventListener("visibilitychange",run);
+document.querySelector("header").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab)tab=b.dataset.tab;else S.speed=+b.dataset.sp;
+ save();run();draw()});
+E("main").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const{a,k}=b.dataset,I=ITEMS[k],m=S.mk[k];
+ if(a==="build"){const t=BIZ[k];if(S.cash>=t.c){S.cash-=t.c;S.biz.push({t:k,id:++S.n,run:0,p:0});log("🏗️ Built "+t.n+" #"+S.n)}}
+ else if(a==="pr")S.list[k]=Math.max(I.p*.5,Math.min(I.p*1.5,+(S.list[k]+b.dataset.d*I.p*.05).toFixed(2)));
+ else if(a==="auto")S.auto[k]=!S.auto[k];
+ else if(a==="buy"){const c=m*11.5;if(S.cash>=c){S.cash-=c;S.orders.push({i:k,q:10,due:S.day+DEL});log("🚚 Ordered 10 "+I.n+", arrives day "+(S.day+DEL))}}
+ else if(a==="dump"){const q=S.inv[k]||0;if(q){S.cash+=q*m*.85;S.inv[k]=0;S.mk[k]=m*Math.max(.7,1-.0015*q);log("💸 Sold all "+q+" "+I.n+" at 85% of market")}}
+ else if(a==="reset"){if(rs){S=fresh();log("New game started.");tab="biz";rs=0;run()}else{rs=1;setTimeout(()=>{rs=0;paint()},3000)}}
+ save();paint()});
+draw();run();
+</script>
+</body>
+</html>
